@@ -1,0 +1,209 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  OFFICIAL
+  COACH
+  SUPPORTER
+}
+
+enum Position {
+  GOALKEEPER
+  DEFENDER
+  MIDFIELDER
+  FORWARD
+}
+
+enum MatchStatus {
+  UPCOMING
+  LIVE
+  COMPLETED
+  POSTPONED
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  PROCESSING
+  READY_FOR_DELIVERY
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  phone     String?
+  role      Role     @default(SUPPORTER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    Order[]
+  votes     Vote[]
+}
+
+model Player {
+  id           String      @id @default(uuid())
+  name         String
+  jerseyNumber Int
+  position     Position
+  nationality  String      @default("Kenyan")
+  birthDate    DateTime?
+  biography    String?
+  photoUrl     String
+  appearances  Int         @default(0)
+  goals        Int         @default(0)
+  assists      Int         @default(0)
+  yellowCards  Int         @default(0)
+  redCards     Int         @default(0)
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  votes        Vote[]
+}
+
+model Fixture {
+  id             String      @id @default(uuid())
+  homeTeam       String
+  awayTeam       String
+  homeLogo       String?
+  awayLogo       String?
+  kickoffTime    DateTime
+  venue          String
+  competition    String      @default("Regional League")
+  status         MatchStatus @default(UPCOMING)
+  homeScore      Int?
+  awayScore      Int?
+  minute         Int?
+  report         String?
+  manOfTheMatch  String?
+  season         String      @default("2026/2027")
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+model Standing {
+  id            String   @id @default(uuid())
+  position      Int
+  teamName      String
+  played        Int      @default(0)
+  won           Int      @default(0)
+  drawn         Int      @default(0)
+  lost          Int      @default(0)
+  goalsFor      Int      @default(0)
+  goalsAgainst  Int      @default(0)
+  goalDiff      Int      @default(0)
+  points        Int      @default(0)
+  form          String?  @default("W,D,W")
+  isCurrentClub Boolean  @default(false)
+  updatedAt     DateTime @updatedAt
+}
+
+model News {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  summary     String
+  content     String
+  coverImage  String
+  category    String   @default("General")
+  author      String   @default("Seme FC Media")
+  isPublished Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+}
+
+model GalleryItem {
+  id        String   @id @default(uuid())
+  title     String
+  category  String   @default("Match Day")
+  imageUrl  String
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id          String         @id @default(uuid())
+  name        String
+  description String
+  priceKES    Int
+  category    String
+  imageUrl    String
+  sizes       String[]
+  stock       Int            @default(50)
+  isFeatured  Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  orderNumber     String      @unique
+  userId          String?
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  deliveryAddress String
+  deliveryCounty  String
+  totalAmountKES  Int
+  paymentMethod   String      @default("MPESA")
+  paymentStatus   String      @default("PENDING")
+  mpesaCheckoutId String?
+  status          OrderStatus @default(PENDING_PAYMENT)
+  orderNotes      String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  user            User?       @relation(fields: [userId], references: [id])
+  items           OrderItem[]
+}
+
+model OrderItem {
+  id         String   @id @default(uuid())
+  orderId    String
+  productId  String
+  size       String?
+  quantity   Int      @default(1)
+  unitPrice  Int
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id])
+}
+
+model Supporter {
+  id               String   @id @default(uuid())
+  membershipNumber String   @unique
+  name             String
+  email            String   @unique
+  phone            String
+  county           String   @default("Kisumu")
+  joinedDate       DateTime @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  type      String   @default("General")
+  createdAt DateTime @default(now())
+}
+
+model Vote {
+  id        String   @id @default(uuid())
+  userId    String?
+  ipAddress String?
+  playerId  String
+  category  String   @default("Player of the Month")
+  createdAt DateTime @default(now())
+  player    Player   @relation(fields: [playerId], references: [id])
+  user      User?    @relation(fields: [userId], references: [id])
+}
